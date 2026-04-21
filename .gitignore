@@ -1,0 +1,26 @@
+# Compiled binaries
+tx_engine
+benchmark
+
+# Build artifacts
+*.o
+*.a
+*.so
+
+# Generated protobuf files
+src/gateway/transaction.pb.cc
+src/gateway/transaction.pb.h
+src/gateway/transaction.grpc.pb.cc
+src/gateway/transaction.grpc.pb.h
+
+# Environment files
+.env
+*.env
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+
+# Docker volumes
+postgres_data/

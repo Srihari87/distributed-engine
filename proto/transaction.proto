@@ -1,0 +1,131 @@
+// Protocol Buffers version 3 — the language that defines our API
+// Think of this file as a contract between client and server
+// It defines: what operations exist, what data goes in, what comes back
+syntax = "proto3";
+
+// This is our namespace — like a C++ namespace or Java package
+// Prevents naming conflicts if we add more services later
+package transaction;
+
+// ============================================================
+// SERVICE DEFINITION
+// This is the actual API — like an interface in other languages
+// Each "rpc" is one operation the client can call on the server
+
+service TransactionService {
+
+  // Start a new transaction
+  // Client sends: amount, accounts, idempotency key
+  // Server returns: a transaction ID and status
+  rpc BeginTransaction (BeginRequest) returns (BeginResponse);
+
+  // Finalize and apply the transaction permanently
+  // Client sends: transaction ID
+  // Server returns: success or failure message
+  rpc CommitTransaction (CommitRequest) returns (CommitResponse);
+
+  // Undo a transaction that hasn't been committed yet
+  // Client sends: transaction ID + reason for rollback
+  // Server returns: confirmation of rollback
+  rpc RollbackTransaction (RollbackRequest) returns (RollbackResponse);
+
+  // Look up any transaction by its ID
+  // Client sends: transaction ID
+  // Server returns: full transaction details
+  rpc GetTransaction (GetRequest) returns (GetResponse);
+}
+
+// ============================================================
+// MESSAGE DEFINITIONS
+// These are like structs — they define the shape of data
+// The numbers (= 1, = 2) are field IDs used for serialization
+// NOT default values — they're how protobuf encodes the data
+
+
+// Data the client sends when starting a transaction
+message BeginRequest {
+  // Unique key to prevent duplicate transactions
+  // If client retries the same request, same key = same result
+  // This is how Stripe prevents double charges
+  string idempotency_key = 1;
+
+  // Amount to transfer (e.g. 100.50 for $100.50)
+  double amount = 2;
+
+  // Account sending the money (e.g. "acc_123")
+  string from_account = 3;
+
+  // Account receiving the money (e.g. "acc_456")
+  string to_account = 4;
+}
+
+// What the server sends back after BeginTransaction
+message BeginResponse {
+  // Unique ID for this transaction (e.g. "tx_789")
+  // Client uses this ID for all future operations on this transaction
+  string transaction_id = 1;
+
+  // Current state: "PENDING", "PROCESSING", "FAILED"
+  string status = 2;
+}
+
+// Data the client sends when committing a transaction
+message CommitRequest {
+  // Which transaction to commit
+  // Must match a transaction_id from BeginResponse
+  string transaction_id = 1;
+}
+
+// What the server sends back after CommitTransaction
+message CommitResponse {
+  // Final state: "COMMITTED" or "FAILED"
+  string status = 1;
+
+  // Human readable message explaining what happened
+  // e.g. "Transaction committed successfully" or error details
+  string message = 2;
+}
+
+// Data the client sends when rolling back a transaction
+message RollbackRequest {
+  // Which transaction to undo
+  string transaction_id = 1;
+
+  // Why are we rolling back?
+  // e.g. "Insufficient funds", "User cancelled", "Timeout"
+  string reason = 2;
+}
+
+// What the server sends back after RollbackTransaction
+message RollbackResponse {
+  // Final state: "ROLLED_BACK" or "FAILED"
+  string status = 1;
+}
+
+// Data the client sends when looking up a transaction
+message GetRequest {
+  // Which transaction to look up
+  string transaction_id = 1;
+}
+
+// Full transaction details returned by GetTransaction
+message GetResponse {
+  // The transaction's unique identifier
+  string transaction_id = 1;
+
+  // Current state: "PENDING", "COMMITTED", "ROLLED_BACK"
+  string status = 2;
+
+  // How much money was transferred
+  double amount = 3;
+
+  // Which account sent the money
+  string from_account = 4;
+
+  // Which account received the money
+  string to_account = 5;
+
+  // When this transaction was created
+  // ISO 8601 format: "2026-04-18T19:00:00Z"
+  string created_at = 6;
+}
